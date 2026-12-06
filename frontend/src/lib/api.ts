@@ -30,6 +30,15 @@ import type {
 const TOKEN_KEY = 'cyberguard.token'
 const USER_KEY = 'cyberguard.user'
 
+// When the backend is hosted separately (for example a Vercel frontend with an
+// external API), set VITE_API_BASE_URL at build time. Leave it empty for the
+// same-origin dev/preview proxy. VITE_WS_URL is optional and defaults to the
+// API origin with the ws(s) scheme.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
+const WS_BASE_URL =
+  (import.meta.env.VITE_WS_URL ?? '').replace(/\/+$/, '') ||
+  API_BASE_URL.replace(/^http/, 'ws')
+
 export class ApiError extends Error {
   status: number
   detail: unknown
@@ -115,7 +124,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let response: Response
   try {
-    response = await fetch(path, { ...init, headers })
+    response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers })
   } catch {
     throw new ApiError(0, 'Cannot reach the CyberXecure API. Confirm the backend is running.')
   }
@@ -400,7 +409,7 @@ export async function downloadReport(
 ): Promise<void> {
   const token = getStoredToken()
   const response = await fetch(
-    `/api/reports/export${buildQuery({ format, minutes, source })}`,
+    `${API_BASE_URL}/api/reports/export${buildQuery({ format, minutes, source })}`,
     {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     },
@@ -429,6 +438,7 @@ export async function downloadReport(
 }
 
 export const websocketUrl = (): string => {
+  if (WS_BASE_URL) return `${WS_BASE_URL}/ws/monitoring`
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${window.location.host}/ws/monitoring`
 }

@@ -4,12 +4,22 @@ FastAPI-based backend for the CyberXecure SOC platform.
 
 ## Quick Start
 
-```bash
+From the CyberXecure project root:
+
+```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --reload-dir backend --host 127.0.0.1 --port 8000
 ```
+
+Or from inside this `backend` directory:
+
+```powershell
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+`ModuleNotFoundError: No module named 'app'` means uvicorn was launched from the
+project root without `--app-dir backend`.
 
 ## Development
 

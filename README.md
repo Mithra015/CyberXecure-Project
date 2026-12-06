@@ -42,16 +42,75 @@ A complete Security Operations Center platform for real-time cyber threat detect
 
 ## Running
 
-```bash
-# From the CyberXecure directory
-cd backend
-..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+### First-time setup (from the CyberXecure root)
 
-# In a second terminal, from the CyberXecure directory:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 cd frontend
 npm install
+cd ..
+copy backend\.env.example backend\.env   # then set a real JWT_SECRET
+```
+
+### Start both servers (two terminals, from the CyberXecure root)
+
+```powershell
+# Terminal 1 - backend on http://127.0.0.1:8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --reload-dir backend --host 127.0.0.1 --port 8000
+```
+
+```powershell
+# Terminal 2 - frontend on http://127.0.0.1:5173
+cd frontend
 npm run dev
 ```
+
+Open http://127.0.0.1:5173 and sign in. The Vite dev server proxies `/api` and `/ws`
+to `http://127.0.0.1:8000`; set `VITE_API_TARGET` in `frontend/.env` to change that.
+
+### Production-style preview
+
+```powershell
+cd frontend
+npm run build     # writes frontend/dist
+npm run preview   # http://127.0.0.1:4173, also proxies /api and /ws
+```
+
+The backend also serves `frontend/dist` directly on port 8000 when the build exists.
+
+### Deploying the frontend to Vercel
+
+The frontend is a Vite single-page app in `frontend/`. When importing the repo
+into Vercel, use:
+
+- **Root Directory:** `frontend`
+- **Framework Preset:** Vite
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Install Command:** `npm install`
+
+`frontend/vercel.json` adds the SPA rewrite, so refreshing a React Router page
+such as `/settings` serves `index.html` instead of a 404.
+
+The backend is **not** deployed by Vercel. Host it separately, then set these
+Vercel environment variables and redeploy:
+
+- `VITE_API_BASE_URL` — backend origin, e.g. `https://your-backend.example.com`
+- `VITE_WS_URL` — optional; defaults to `VITE_API_BASE_URL` over `ws(s)`
+
+Add the Vercel origin to the backend's `CORS_ORIGINS`
+(e.g. `https://your-app.vercel.app`) as well.
+
+### Troubleshooting
+
+- `ModuleNotFoundError: No module named 'app'` means uvicorn was started from the
+  wrong directory. Run the backend command above from the CyberXecure root, or
+  `cd backend` and use `..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload`.
+- `Cannot reach the CyberXecure API` means the backend is not answering on port 8000.
+  Verify with `http://127.0.0.1:8000/api/health`, then check the backend terminal for errors.
+- `Port 8000 is already in use` means another uvicorn is still running. Stop it
+  (`Get-NetTCPConnection -LocalPort 8000 | Select-Object OwningProcess`) and restart.
 
 ## Deployment
 

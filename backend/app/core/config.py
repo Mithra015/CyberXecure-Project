@@ -29,7 +29,10 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 480
 
     database_url: str = ""
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:4173,http://127.0.0.1:4173"
+    )
     trusted_hosts: str = "localhost,127.0.0.1,testserver"
 
     admin_username: str = "admin"
