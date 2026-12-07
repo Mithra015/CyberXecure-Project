@@ -141,15 +141,23 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       clearSession()
       window.dispatchEvent(new Event('cyberguard:session-expired'))
     }
+    // A static host (for example Vercel without VITE_API_BASE_URL configured)
+    // answers unknown /api paths with its own HTML 404 page. Never paste that
+    // markup into the UI; point at the likely misconfiguration instead.
+    const isHtml = typeof payload === 'string' && /^\s*</.test(payload)
     const detail =
-      payload && typeof payload === 'object' && 'detail' in payload
+      !isHtml && payload && typeof payload === 'object' && 'detail' in payload
         ? (payload as { detail: unknown }).detail
-        : payload
+        : isHtml
+          ? undefined
+          : payload
     const message =
       detailMessage(detail) ||
-      (response.status === 403
-        ? 'You do not have permission to perform this action.'
-        : `Request failed with status ${response.status}.`)
+      (isHtml
+        ? `The server returned an HTML page instead of an API response (HTTP ${response.status}). Set VITE_API_BASE_URL to the deployed backend URL and redeploy the frontend.`
+        : response.status === 403
+          ? 'You do not have permission to perform this action.'
+          : `Request failed with status ${response.status}.`)
     throw new ApiError(response.status, message, detail)
   }
 

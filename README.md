@@ -90,8 +90,19 @@ into Vercel, use:
 - **Output Directory:** `dist`
 - **Install Command:** `npm install`
 
-`frontend/vercel.json` adds the SPA rewrite, so refreshing a React Router page
-such as `/settings` serves `index.html` instead of a 404.
+`frontend/vercel.json` adds the SPA rewrite, so refreshing or opening a React
+Router page such as `/login` or `/settings` serves `index.html` instead of
+Vercel's "This page could not be found." 404.
+
+**Important:** the rewrite only takes effect after a new deployment. After
+changing `vercel.json`, project settings or environment variables, open
+**Deployments → … → Redeploy** (or push a commit) and wait for the new build.
+
+If the project's **Root Directory** is left at the repository root instead of
+`frontend`, Vercel does not read `frontend/vercel.json`. The repository-root
+`vercel.json` provides the same rewrite for that setup; its Build Command and
+Output Directory must already point at the frontend (`npm run build` in
+`frontend`, output `dist`).
 
 The backend is **not** deployed by Vercel. Host it separately, then set these
 Vercel environment variables and redeploy:
