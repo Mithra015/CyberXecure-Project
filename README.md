@@ -104,14 +104,24 @@ If the project's **Root Directory** is left at the repository root instead of
 Output Directory must already point at the frontend (`npm run build` in
 `frontend`, output `dist`).
 
-The backend is **not** deployed by Vercel. Host it separately, then set these
-Vercel environment variables and redeploy:
+The backend is **not** deployed by Vercel. It runs separately at
+`https://cyberxecure-api-mithra015.onrender.com`, and production builds use that
+origin automatically when `VITE_API_BASE_URL` is not set. Set these Vercel
+environment variables only to override the default, then redeploy:
 
-- `VITE_API_BASE_URL` — backend origin, e.g. `https://your-backend.example.com`
+- `VITE_API_BASE_URL` — optional backend origin override
 - `VITE_WS_URL` — optional; defaults to `VITE_API_BASE_URL` over `ws(s)`
 
-Add the Vercel origin to the backend's `CORS_ORIGINS`
-(e.g. `https://your-app.vercel.app`) as well.
+The Vercel origin must be present in the backend's `CORS_ORIGINS`
+(e.g. `https://cyberxecure.vercel.app`). The deployed backend already allows
+that origin. Both `vercel.json` files also proxy `/api/*` to that backend, so
+even a cached or older build that calls `/api` on the Vercel domain can sign in.
+
+If sign-in shows Vercel's "NOT_FOUND" page, the frontend build is calling
+`/api/...` on the Vercel domain instead of the backend. Check that the Vercel
+project is deploying **this** repository (`CyberXecure-Project`, branch `main`,
+Root Directory `frontend`) and redeploy; older CLI builds or a different repo
+do not contain this fix.
 
 ### Troubleshooting
 

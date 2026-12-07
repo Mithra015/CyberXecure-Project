@@ -30,13 +30,18 @@ import type {
 const TOKEN_KEY = 'cyberguard.token'
 const USER_KEY = 'cyberguard.user'
 
-// When the backend is hosted separately (for example a Vercel frontend with an
-// external API), set VITE_API_BASE_URL at build time. Leave it empty for the
-// same-origin dev/preview proxy. VITE_WS_URL is optional and defaults to the
-// API origin with the ws(s) scheme.
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
+// The backend is hosted separately from the Vercel frontend. Production builds
+// fall back to that deployment when VITE_API_BASE_URL is not configured, so the
+// app can never send /api requests to the Vercel domain (which answers them
+// with its own 404 page). Development keeps using the Vite proxy, and an
+// explicit VITE_API_BASE_URL still wins in every environment.
+const DEFAULT_PRODUCTION_API = 'https://cyberxecure-api-mithra015.onrender.com'
+const configuredApi = (import.meta.env.VITE_API_BASE_URL ?? '').trim()
+const API_BASE_URL = (
+  configuredApi || (import.meta.env.PROD ? DEFAULT_PRODUCTION_API : '')
+).replace(/\/+$/, '')
 const WS_BASE_URL =
-  (import.meta.env.VITE_WS_URL ?? '').replace(/\/+$/, '') ||
+  (import.meta.env.VITE_WS_URL ?? '').trim().replace(/\/+$/, '') ||
   API_BASE_URL.replace(/^http/, 'ws')
 
 export class ApiError extends Error {
