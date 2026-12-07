@@ -35,14 +35,24 @@ const USER_KEY = 'cyberguard.user'
 // app can never send /api requests to the Vercel domain (which answers them
 // with its own 404 page). Development keeps using the Vite proxy, and an
 // explicit VITE_API_BASE_URL still wins in every environment.
+//
+// Vite bakes these values in at build time. A configured value wins, unless it
+// points at a *.vercel.app host: the API is never served from Vercel, and such
+// a value only reproduces the 404 this app used to show.
 const DEFAULT_PRODUCTION_API = 'https://cyberxecure-api-mithra015.onrender.com'
-const configuredApi = (import.meta.env.VITE_API_BASE_URL ?? '').trim()
+
+function rejectVercelHost(value: string): string {
+  return /\.vercel\.app(\/|$)/i.test(value) ? '' : value
+}
+
+const configuredApi = rejectVercelHost((import.meta.env.VITE_API_BASE_URL ?? '').trim())
 const API_BASE_URL = (
   configuredApi || (import.meta.env.PROD ? DEFAULT_PRODUCTION_API : '')
 ).replace(/\/+$/, '')
-const WS_BASE_URL =
-  (import.meta.env.VITE_WS_URL ?? '').trim().replace(/\/+$/, '') ||
-  API_BASE_URL.replace(/^http/, 'ws')
+const configuredWs = rejectVercelHost(
+  (import.meta.env.VITE_WS_URL ?? '').trim(),
+).replace(/\/+$/, '')
+const WS_BASE_URL = configuredWs || API_BASE_URL.replace(/^http/, 'ws')
 
 export class ApiError extends Error {
   status: number
@@ -131,7 +141,19 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers })
   } catch {
-    throw new ApiError(0, 'Cannot reach the CyberXecure API. Confirm the backend is running.')
+    // The configured backend could not be reached from the browser (typically a
+    // CORS rejection). Deployments with the vercel.json rules proxy /api to the
+    // same backend on the site's own origin, so retry relatively and let that
+    // proxy answer. Cross-origin JSON requests preflight first, so a failed
+    // probe never reaches the endpoint twice.
+    if (!API_BASE_URL) {
+      throw new ApiError(0, 'Cannot reach the CyberXecure API. Confirm the backend is running.')
+    }
+    try {
+      response = await fetch(path, { ...init, headers })
+    } catch {
+      throw new ApiError(0, 'Cannot reach the CyberXecure API. Confirm the backend is running.')
+    }
   }
 
   if (response.status === 204) return undefined as T
